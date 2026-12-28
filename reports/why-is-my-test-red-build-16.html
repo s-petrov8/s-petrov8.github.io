@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; style-src &#39;sha256-OXN2FKnPrhKM5iAH2puTJJx3YgeZmNUA6JGWBd5Si/Q=&#39;; script-src &#39;sha256-gK9LQWNVlh6BnD7thMzGFel2M0DClH8liDNUiFJN7+s=&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">
+<title>Why build 16 failed</title>
+<style>
+:root{color-scheme:light dark;--page:#f4f4f2;--card:#fff;--edge:rgba(0,0,0,.14);--text:#1b1b1a;--soft:#5d5d59;--fill:#f1f1ef;--link:#0b5cad;--none:#a3a39d;--ok:#2da44e;--ok-text:#1a7f37;--bad:#d93025;--bad-text:#b3261e;--bad-fill:#fdecea;--mark:#f2b63c;--mark-edge:#8a5a00;--tag:#fff1cf;--tag-text:#734700}
+@media (prefers-color-scheme:dark){:root{--page:#161615;--card:#1f1f1e;--edge:rgba(255,255,255,.17);--text:#ededeb;--soft:#a6a6a1;--fill:#2a2a28;--link:#7ab7ff;--none:#7b7b76;--ok:#3fa65c;--ok-text:#6fcf87;--bad:#e5534b;--bad-text:#ff9d94;--bad-fill:#3d1f1c;--mark:#d9a62e;--mark-edge:#f0cd7a;--tag:#3a2f12;--tag-text:#f0cd7a}}
+*,*::before{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+a{color:var(--link)}
+p{margin:0 0 16px}
+h1{margin:0 4px 12px;font-size:14px;font-weight:400;color:var(--soft)}
+h2{margin:0;font-size:18px;line-height:1.4;font-weight:600}
+.stopped{padding:10px 14px;border-radius:8px;background:var(--tag);color:var(--tag-text);font-size:14px}
+.card{margin:0 0 20px;padding:18px 20px;scroll-margin-top:12px;background:var(--card);border:1px solid var(--edge);border-radius:12px}
+.card>:last-child{margin-bottom:0}
+.card:target{border-color:var(--link);box-shadow:0 0 0 1px var(--link)}
+.head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.verdict{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
+.tag{padding:2px 10px;border-radius:8px;background:var(--tag);color:var(--tag-text)}
+.timeline{display:flex;list-style:none;margin:20px 0 14px;padding:4px 0;overflow-x:auto}
+.stop{position:relative;flex:4 1 0;min-width:84px;text-align:center;font-size:14px;line-height:1.4}
+.stop.quiet{flex-grow:1;min-width:16px}
+.stop::before,.stop::after{content:"";position:absolute;top:10px;width:50%;height:3px;background:var(--none)}
+.cell::before,.cell::after{position:absolute;top:9px;width:50%;height:2px;background:var(--none)}
+.cell[class*="in-"]::before,.cell[class*="out-"]::after{content:""}
+.stop::before,.cell::before{left:0}
+.stop::after,.cell::after{left:50%}
+.stop:first-child::before,.stop:last-child::after{display:none}
+.in-ok::before,.out-ok::after{background:var(--ok)}
+.in-bad::before,.out-bad::after{background:var(--bad)}
+.name{position:relative;z-index:1;display:block;padding:0 2px;text-decoration:none}
+.dot{display:grid;place-items:center;height:22px}
+.dot::before{content:"";width:min(22px,90%);aspect-ratio:1;border-radius:50%;background:var(--none)}
+.passed .dot::before{background:var(--ok)}
+.failed .dot::before{background:var(--bad)}
+.other-cause .dot::before{background:var(--card);border:3px solid var(--bad)}
+.no-result .dot::before,.no-pass .dot::before{background:var(--card);border:3px solid var(--none)}
+.commit .dot::before{width:18px;border-radius:3px;background:var(--mark);border:1px solid var(--mark-edge);transform:rotate(45deg)}
+.label{display:block;margin-top:6px;font-weight:600}
+a .label{text-decoration:underline;text-underline-offset:2px}
+.sub{display:block;padding:0 4px;font-size:13px;color:var(--soft)}
+.legend{font-size:13px;color:var(--soft)}
+.rows{list-style:none;margin:10px 0 12px;padding:0}
+.row{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:2px 14px;margin:0 -10px;padding:6px 10px;border-radius:8px;color:inherit;font-size:15px;line-height:1.35;text-decoration:none}
+a.row:hover{background:var(--fill)}
+.what{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.what b{font-weight:500;text-decoration:underline;text-decoration-color:var(--none);text-underline-offset:3px;overflow-wrap:anywhere}
+.count,.kind,.numbers{font-size:13px;color:var(--soft)}
+.count{white-space:nowrap}
+.kind{text-align:right}
+.cells{display:flex;grid-column:1/-1;grid-row:2}
+.cell{position:relative;flex:4 1 0;min-width:0;text-align:center;white-space:nowrap}
+.cell.quiet{flex-grow:1}
+.cell .dot{position:relative;z-index:1;height:20px}
+.cell .dot::before{width:min(14px,90%)}
+.cell .mark{position:absolute;z-index:2;top:0;left:0;transform:translateX(-50%)}
+.cell .mark .dot::before,.key.commit .dot::before{width:11px;border-radius:2px}
+.keys{display:flex;flex-wrap:wrap;gap:4px 18px}
+.key{display:inline-flex;align-items:center;gap:7px}
+.key .dot::before{width:12px}
+@media (min-width:700px){.overview:not(.many) .row{grid-template-columns:240px 1fr 124px;align-items:center}.overview:not(.many) .cells{grid-column:auto;grid-row:auto}}
+@media (max-width:699px){.many .numbers .cell{display:grid;place-items:center end;writing-mode:vertical-rl;line-height:1}}
+.hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.quote{margin:0 0 16px;border:1px solid var(--edge);border-radius:8px;overflow:hidden}
+.quote figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;padding:8px 12px;border-bottom:1px solid var(--edge);font-size:13px;color:var(--soft)}
+code,pre,dd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.quote pre{margin:0;padding:8px 0;background:var(--bad-fill);font-size:13px;line-height:1.6;white-space:pre-wrap}
+.quote pre span{display:block;padding:0 12px}
+.quote p{margin:0;padding:8px 12px;border-top:1px solid var(--edge);font-size:14px;color:var(--bad-text)}
+.values{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;margin:0 0 16px;font-size:14px}
+.values div{padding:10px 14px;border-radius:8px;background:var(--fill)}
+.values dt{color:var(--soft)}
+.values dd{margin:0}
+.expected{color:var(--ok-text)}
+.received{color:var(--bad-text)}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 16px;font-size:14px}
+button{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid var(--none);border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+button:hover{background:var(--fill)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.copied{color:var(--soft)}
+details{font-size:14px;color:var(--soft)}
+summary{cursor:pointer}
+details ul{margin:8px 0 0;padding-left:20px;overflow-wrap:anywhere}
+.home{margin:0 4px 6px;font-size:14px}
+.builds{list-style:none;margin:0;padding:0}
+.causes{list-style:none;margin:6px 0 0;padding:0}
+</style>
+</head>
+<body>
+<main>
+
+<h1><a href="https://github.com/s-petrov8/orangehrm/actions/runs/51022604313">Build 16</a> · s-petrov8/orangehrm · 22 Dec 2026, 09:29 UTC · failed for 10 reasons</h1>
+
+
+<nav class="card overview" aria-label="What broke when">
+<h2>What broke when</h2>
+<ol class="rows">
+<li class="row numbers"><span class="what">Build</span><span class="cells"><a class="cell" href="https://github.com/s-petrov8/orangehrm/actions/runs/51016290040" title="Build 12">12</a><a class="cell" href="https://github.com/s-petrov8/orangehrm/actions/runs/51017658572" title="Build 13">13</a><a class="cell" href="https://github.com/s-petrov8/orangehrm/actions/runs/51019378145" title="Build 14">14</a><a class="cell" href="https://github.com/s-petrov8/orangehrm/actions/runs/51020932020" title="Build 15">15</a><a class="cell" href="https://github.com/s-petrov8/orangehrm/actions/runs/51022604313" title="Build 16">16</a></span></li>
+<li><a class="row" href="#cause-1" aria-label="Leave approval by supervisor: 3 tests fail since build 13, Code change"><span class="what"><b>Leave approval by supervisor</b><span class="count">3 tests</span></span><span class="cells"><span class="cell out-ok passed" title="Build 12, passed"><span class="dot"></span></span><span class="cell in-bad out-bad failed" title="Build 13, failed"><span class="mark commit"><span class="dot"></span></span><span class="dot"></span></span><span class="cell in-bad out-bad failed" title="Build 14, failed"><span class="dot"></span></span><span class="cell in-bad out-bad failed" title="Build 15, failed"><span class="dot"></span></span><span class="cell in-bad failed" title="Build 16, failed"><span class="dot"></span></span></span><span class="kind">Code change</span></a></li>
+<li><a class="row" href="#cause-2" aria-label="Half-day leave overlap: 2 tests fail since build 13, Code change"><span class="what"><b>Half-day leave overlap</b><span class="count">2 tests</span></span><span class="cells"><span class="cell out-ok passed" title="Build 12, passed"><span class="dot"></span></span><span class="cell in-bad out-bad failed" title="Build 13, failed"><span class="mark commit"><span class="dot"></span></span><span class="dot"></span></span><span class="cell in-bad out-bad failed" title="Build 14, failed"><span class="dot"></span></span><span class="cell in-bad out-bad failed" title="Build 15, failed"><span class="dot"></span></span><span class="cell in-bad failed" title="Build 16, failed"><span class="dot"></span></span></span><span class="kind">Code change</span></a></li>
+<li><a class="row" href="#cause-3" aria-label="Leave rejection balance: 1 test fails since build 13, Code change"><span class="what"><b>Leave rejection balance</b><span class="count">1 test</span></span><span class="cells"><span class="cell out-ok passed" title="Build 12, passed"><span class="dot"></span></span><span class="cell in-bad out-bad failed" title="Build 13, failed"><span class="mark commit"><span class="dot"></span></span><span class="dot"></span></span><span class="cell in-bad out-bad failed" title="Build 14, failed"><span class="dot"></span></span><span class="cell in-bad out-bad failed" title="Build 15, failed"><span class="dot"></span></span><span class="cell in-bad failed" title="Build 16, failed"><span class="dot"></span></span></span><span class="kind">Code change</span></a></li>
+<li><a class="row" href="#cause-4" aria-label="Work shift API: 1 test fails since build 14, Code change"><span class="what"><b>Work shift API</b><span class="count">1 test</span></span><span class="cells"><span class="cell"></span><span class="cell out-ok passed" title="Build 13, passed"><span class="dot"></span></span><span class="cell in-bad out-bad failed" title="Build 14, failed"><span class="mark commit"><span class="dot"></span></span><span class="dot"></span></span><span class="cell in-bad out-bad failed" title="Build 15, failed"><span class="dot"></span></span><span class="cell in-bad failed" title="Build 16, failed"><span class="dot"></span></span></span><span class="kind">Code change</span></a></li>
+<li><a class="row" href="#cause-5" aria-label="Holiday delete: 1 test fails since build 14, Code change"><span class="what"><b>Holiday delete</b><span class="count">1 test</span></span><span class="cells"><span class="cell out-ok passed" title="Build 12, passed"><span class="dot"></span></span><span class="cell in-ok out-ok other-cause" title="Build 13, failed for another reason"><span class="dot"></span></span><span class="cell in-bad out-bad failed" title="Build 14, failed"><span class="mark commit"><span class="dot"></span></span><span class="dot"></span></span><span class="cell in-bad out-bad failed" title="Build 15, failed"><span class="dot"></span></span><span class="cell in-bad failed" title="Build 16, failed"><span class="dot"></span></span></span><span class="kind">Code change</span></a></li>
+<li><a class="row" href="#cause-6" aria-label="Leave week dates helper: 2 tests fail since build 15, Test script problem"><span class="what"><b>Leave week dates helper</b><span class="count">2 tests</span></span><span class="cells"><span class="cell"></span><span class="cell"></span><span class="cell out-ok passed" title="Build 14, passed"><span class="dot"></span></span><span class="cell in-bad out-bad failed" title="Build 15, failed"><span class="mark commit"><span class="dot"></span></span><span class="dot"></span></span><span class="cell in-bad failed" title="Build 16, failed"><span class="dot"></span></span></span><span class="kind">Test script problem</span></a></li>
+<li><a class="row" href="#cause-7" aria-label="No working days message: 2 tests fail since build 15, Code change"><span class="what"><b>No working days message</b><span class="count">2 tests</span></span><span class="cells"><span class="cell"></span><span class="cell"></span><span class="cell out-ok passed" title="Build 14, passed"><span class="dot"></span></span><span class="cell in-bad out-bad failed" title="Build 15, failed"><span class="mark commit"><span class="dot"></span></span><span class="dot"></span></span><span class="cell in-bad failed" title="Build 16, failed"><span class="dot"></span></span></span><span class="kind">Code change</span></a></li>
+<li><a class="row" href="#cause-8" aria-label="Leave comment access: 1 test fails since build 15, Code change"><span class="what"><b>Leave comment access</b><span class="count">1 test</span></span><span class="cells"><span class="cell"></span><span class="cell"></span><span class="cell out-ok passed" title="Build 14, passed"><span class="dot"></span></span><span class="cell in-bad out-bad failed" title="Build 15, failed"><span class="mark commit"><span class="dot"></span></span><span class="dot"></span></span><span class="cell in-bad failed" title="Build 16, failed"><span class="dot"></span></span></span><span class="kind">Code change</span></a></li>
+<li><a class="row" href="#cause-9" aria-label="Admin users: 2 tests fail in build 16, Infra problem"><span class="what"><b>Admin users</b><span class="count">2 tests</span></span><span class="cells"><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell out-ok passed" title="Build 15, passed"><span class="dot"></span></span><span class="cell in-bad failed" title="Build 16, failed"><span class="dot"></span></span></span><span class="kind">Infra problem</span></a></li>
+<li><a class="row" href="#cause-10" aria-label="Supervisor response schema: 1 test fails since build 16, Test script problem"><span class="what"><b>Supervisor response schema</b><span class="count">1 test</span></span><span class="cells"><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell out-ok passed" title="Build 15, passed"><span class="dot"></span></span><span class="cell in-bad failed" title="Build 16, failed"><span class="mark commit"><span class="dot"></span></span><span class="dot"></span></span></span><span class="kind">Test script problem</span></a></li>
+</ol>
+<p class="legend keys"><span class="key passed"><span class="dot"></span>Passed</span><span class="key commit"><span class="dot"></span>Commit that broke it</span><span class="key failed"><span class="dot"></span>Failed</span><span class="key other-cause"><span class="dot"></span>Failed for another reason</span></p>
+</nav>
+
+<article class="card" id="cause-1">
+<div class="head"><h2>Leave approval by supervisor: 3 tests fail since build 13</h2><div class="verdict"><span class="tag">Code change</span><span>85% sure</span></div></div>
+<ol class="timeline"><li class="stop passed in-ok out-ok"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51016290040" title="Build 12, passed"><span class="dot"></span><span class="label">Build 12</span></a><span class="sub">passed</span></li><li class="stop commit in-ok out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/commit/191c0cd4337af115fdbfe7d0b38b955034730ea2" title="Commit 191c0cd4, 22 Dec, 01:34 UTC, one of 32 new commits"><span class="dot"></span><span class="label">Commit 191c0cd4</span></a><span class="sub">22 Dec, 01:34 UTC</span><span class="sub">one of 32 new commits</span></li><li class="stop failed in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51017658572" title="Build 13, failed"><span class="dot"></span><span class="label">Build 13</span></a><span class="sub">failed</span></li><li class="stop failed quiet in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51019378145" title="Build 14, failed"><span class="dot"></span><span class="hidden">Build 14, failed</span></a></li><li class="stop failed quiet in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51020932020" title="Build 15, failed"><span class="dot"></span><span class="hidden">Build 15, failed</span></a></li><li class="stop failed in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51022604313" title="Build 16, failed"><span class="dot"></span><span class="label">Build 16</span></a><span class="sub">failed</span></li></ol>
+
+<p>The actions allowed on a leave are now worked out for the leave&#39;s own employee, not the signed-in user. Supervisors get no Approve or Reject button.</p>
+<figure class="quote">
+<figcaption><span><code>src/plugins/orangehrmLeavePlugin/Dto/LeaveRequest/DetailedLeave.php</code>, line 247</span><a href="https://github.com/s-petrov8/orangehrm/commit/191c0cd4337af115fdbfe7d0b38b955034730ea2#diff-2e318965801bafb9057fe5ae8b9cd5ae42fe7cdcb4b85dcae3461bed54ca0201R247">See it in 191c0cd4</a></figcaption>
+<pre><span>$this-&gt;getLeave()-&gt;getEmployee()-&gt;getEmpNumber()</span></pre>
+<p>Should be the signed-in user&#39;s employee number</p>
+</figure>
+<dl class="values">
+<div><dt>The tests expected</dt><dd class="expected">Approve button visible</dd></div>
+<div><dt>They got</dt><dd class="received">no Approve button</dd></div>
+</dl>
+
+<div class="actions"><button type="button" data-prompt="Leave approval by supervisor: 3 tests fail since build 13 in the CI of s-petrov8/orangehrm. Please fix the cause.
+
+Commit 191c0cd4 broke them: see line 247 of src/plugins/orangehrmLeavePlugin/Dto/LeaveRequest/DetailedLeave.php, which it added. The actions allowed on a leave are now worked out for the leave&#39;s own employee, not the signed-in user. Supervisors get no Approve or Reject button.
+
+What to do: In src/plugins/orangehrmLeavePlugin/Dto/LeaveRequest/DetailedLeave.php, when getting the allowed workflows, pass the signed-in user&#39;s employee number again, not the employee number of the leave&#39;s owner. Leave the tests as they are.
+
+Check this against the code before you change anything. Then run e2e/tests/app/e2e/leaveRequest.spec.ts and e2e/tests/app/e2e/reportingLine.spec.ts to verify the fix."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy prompt</button><span class="copied" role="status"></span></div>
+<details><summary>The 3 tests</summary><ul><li>tests/app/e2e/leaveRequest.spec.ts &gt; leave request approval &gt; should carry a request through approval and cancellation, with the balance following</li><li>tests/app/e2e/leaveRequest.spec.ts &gt; leave request approval &gt; should show a rejection and its comment to the employee, who can then re-apply for the date</li><li>tests/app/e2e/reportingLine.spec.ts &gt; reporting line change &gt; should give access to a pending leave request only to whoever holds the line</li></ul></details>
+</article>
+<article class="card" id="cause-2">
+<div class="head"><h2>Half-day leave overlap: 2 tests fail since build 13</h2><div class="verdict"><span class="tag">Code change</span><span>85% sure</span></div></div>
+<ol class="timeline"><li class="stop passed in-ok out-ok"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51016290040" title="Build 12, passed"><span class="dot"></span><span class="label">Build 12</span></a><span class="sub">passed</span></li><li class="stop commit in-ok out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/commit/57a78e407021a048dcf787fcd1a0ebf01d70ae28" title="Commit 57a78e40, 22 Dec, 00:37 UTC, one of 32 new commits"><span class="dot"></span><span class="label">Commit 57a78e40</span></a><span class="sub">22 Dec, 00:37 UTC</span><span class="sub">one of 32 new commits</span></li><li class="stop failed in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51017658572" title="Build 13, failed"><span class="dot"></span><span class="label">Build 13</span></a><span class="sub">failed</span></li><li class="stop failed quiet in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51019378145" title="Build 14, failed"><span class="dot"></span><span class="hidden">Build 14, failed</span></a></li><li class="stop failed quiet in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51020932020" title="Build 15, failed"><span class="dot"></span><span class="hidden">Build 15, failed</span></a></li><li class="stop failed in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51022604313" title="Build 16, failed"><span class="dot"></span><span class="label">Build 16</span></a><span class="sub">failed</span></li></ol>
+
+<p>An afternoon half day now starts at the start of the work day instead of midday. It overlaps a morning half day on the same date, so the app refuses it.</p>
+<figure class="quote">
+<figcaption><span><code>src/plugins/orangehrmLeavePlugin/Service/AbstractLeaveAllocationService.php</code>, line 144</span><a href="https://github.com/s-petrov8/orangehrm/commit/57a78e407021a048dcf787fcd1a0ebf01d70ae28#diff-ef44349806ff48a1b637a802a93c5cb345021e4c81652d41cd30df9ca93b1b9cR144">See it in 57a78e40</a></figcaption>
+<pre><span>$startDayStartTime = $workScheduleStartEndTime-&gt;getStartTime();</span></pre>
+<p>Afternoon should start at midday</p>
+</figure>
+<dl class="values">
+<div><dt>The tests expected</dt><dd class="expected">200</dd></div>
+<div><dt>They got</dt><dd class="received">400 Overlapping Leave Request Found</dd></div>
+</dl>
+
+<div class="actions"><button type="button" data-prompt="Half-day leave overlap: 2 tests fail since build 13 in the CI of s-petrov8/orangehrm. Please fix the cause.
+
+Commit 57a78e40 broke them: see line 144 of src/plugins/orangehrmLeavePlugin/Service/AbstractLeaveAllocationService.php, which it added. An afternoon half day now starts at the start of the work day instead of midday. It overlaps a morning half day on the same date, so the app refuses it.
+
+What to do: In src/plugins/orangehrmLeavePlugin/Service/AbstractLeaveAllocationService.php, in the afternoon half-day branch, set the start day&#39;s start time to midday again, not to the work schedule&#39;s start time. Leave the tests as they are.
+
+Check this against the code before you change anything. Then run e2e/tests/app/api/leaveOverlap.spec.ts to verify the fix."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy prompt</button><span class="copied" role="status"></span></div>
+<details><summary>The 2 tests</summary><ul><li>tests/app/api/leaveOverlap.spec.ts &gt; api/v2/leave overlapping requests &gt; should refuse a half day on a full day and a full day on two half days</li><li>tests/app/api/leaveOverlap.spec.ts &gt; api/v2/leave overlapping requests &gt; should accept a morning and afternoon, adjacent times, and another employee on the same date</li></ul></details>
+</article>
+<article class="card" id="cause-3">
+<div class="head"><h2>Leave rejection balance: 1 test fails since build 13</h2><div class="verdict"><span class="tag">Code change</span><span>90% sure</span></div></div>
+<ol class="timeline"><li class="stop passed in-ok out-ok"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51016290040" title="Build 12, passed"><span class="dot"></span><span class="label">Build 12</span></a><span class="sub">passed</span></li><li class="stop commit in-ok out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/commit/fbdff77d450308e92cdbb3e5ff5ff6f015bd8611" title="Commit fbdff77d, 22 Dec, 01:08 UTC, one of 32 new commits"><span class="dot"></span><span class="label">Commit fbdff77d</span></a><span class="sub">22 Dec, 01:08 UTC</span><span class="sub">one of 32 new commits</span></li><li class="stop failed in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51017658572" title="Build 13, failed"><span class="dot"></span><span class="label">Build 13</span></a><span class="sub">failed</span></li><li class="stop failed quiet in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51019378145" title="Build 14, failed"><span class="dot"></span><span class="hidden">Build 14, failed</span></a></li><li class="stop failed quiet in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51020932020" title="Build 15, failed"><span class="dot"></span><span class="hidden">Build 15, failed</span></a></li><li class="stop failed in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51022604313" title="Build 16, failed"><span class="dot"></span><span class="label">Build 16</span></a><span class="sub">failed</span></li></ol>
+
+<p>Rejecting a pending leave no longer gives its days back to the entitlement. Only cancelling does now, so the entitlement still counts the day as used.</p>
+<figure class="quote">
+<figcaption><span><code>src/plugins/orangehrmLeavePlugin/Service/LeaveRequestService.php</code>, line 90</span><a href="https://github.com/s-petrov8/orangehrm/commit/fbdff77d450308e92cdbb3e5ff5ff6f015bd8611#diff-97651faf3f4383e4f04edbf13d80f24a90f5b0dc8fb6373090b7e24969023d99R90">See it in fbdff77d</a></figcaption>
+<pre><span>$removeLinkedEntitlements = ($newState === Leave::LEAVE_STATUS_LEAVE_CANCELLED);</span></pre>
+<p>Drops the rejected state, so rejection keeps the days used</p>
+</figure>
+<dl class="values">
+<div><dt>The test expected</dt><dd class="expected">daysUsed 0</dd></div>
+<div><dt>It got</dt><dd class="received">daysUsed 1</dd></div>
+</dl>
+
+<div class="actions"><button type="button" data-prompt="Leave rejection balance: 1 test fails since build 13 in the CI of s-petrov8/orangehrm. Please fix the cause.
+
+Commit fbdff77d broke it: see line 90 of src/plugins/orangehrmLeavePlugin/Service/LeaveRequestService.php, which it added. Rejecting a pending leave no longer gives its days back to the entitlement. Only cancelling does now, so the entitlement still counts the day as used.
+
+What to do: In src/plugins/orangehrmLeavePlugin/Service/LeaveRequestService.php, make the linked entitlements be removed for the rejected state as well as the cancelled state. Leave the tests as they are.
+
+Check this against the code before you change anything. Then run e2e/tests/app/api/leaveBalance.spec.ts to verify the fix."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy prompt</button><span class="copied" role="status"></span></div>
+<details><summary>The test</summary><ul><li>tests/app/api/leaveBalance.spec.ts &gt; api/v2/leave balance and entitlements &gt; should give the days back when pending leave is rejected</li></ul></details>
+</article>
+<article class="card" id="cause-4">
+<div class="head"><h2>Work shift API: 1 test fails since build 14</h2><div class="verdict"><span class="tag">Code change</span><span>90% sure</span></div></div>
+<ol class="timeline"><li class="stop passed in-ok out-ok"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51017658572" title="Build 13, passed"><span class="dot"></span><span class="label">Build 13</span></a><span class="sub">passed</span></li><li class="stop commit in-ok out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/commit/554a22021da0585add88f977f9cbee5acebfdfd3" title="Commit 554a2202, 22 Dec, 04:18 UTC, one of 23 new commits"><span class="dot"></span><span class="label">Commit 554a2202</span></a><span class="sub">22 Dec, 04:18 UTC</span><span class="sub">one of 23 new commits</span></li><li class="stop failed in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51019378145" title="Build 14, failed"><span class="dot"></span><span class="label">Build 14</span></a><span class="sub">failed</span></li><li class="stop failed in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51020932020" title="Build 15, failed"><span class="dot"></span><span class="label">Build 15</span></a><span class="sub">failed</span></li><li class="stop failed in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51022604313" title="Build 16, failed"><span class="dot"></span><span class="label">Build 16</span></a><span class="sub">failed</span></li></ol>
+
+<p>The work shift API now sends the start time as a raw date object instead of a time string. The response no longer matches the expected shape.</p>
+<figure class="quote">
+<figcaption><span><code>src/plugins/orangehrmAdminPlugin/Api/Model/WorkShiftModel.php</code>, line 53</span><a href="https://github.com/s-petrov8/orangehrm/commit/554a22021da0585add88f977f9cbee5acebfdfd3#diff-7eb4bada67e4d84cb15f843db152b4384b5ba1cbebe480a4a516cdfbd9fc4304R53">See it in 554a2202</a></figcaption>
+<pre><span>&#39;startTime&#39;,</span></pre>
+<p>Returns the raw DateTime instead of the formatted string</p>
+</figure>
+<dl class="values">
+<div><dt>The test expected</dt><dd class="expected">startTime: string</dd></div>
+<div><dt>It got</dt><dd class="received">startTime: object</dd></div>
+</dl>
+
+<div class="actions"><button type="button" data-prompt="Work shift API: 1 test fails since build 14 in the CI of s-petrov8/orangehrm. Please fix the cause.
+
+Commit 554a2202 broke it: see line 53 of src/plugins/orangehrmAdminPlugin/Api/Model/WorkShiftModel.php, which it added. The work shift API now sends the start time as a raw date object instead of a time string. The response no longer matches the expected shape.
+
+What to do: In src/plugins/orangehrmAdminPlugin/Api/Model/WorkShiftModel.php, have the startTime filter use the decorator&#39;s start time getter again, as the end time filter does, so the API returns a formatted time string. Leave the tests as they are.
+
+Check this against the code before you change anything. Then run e2e/tests/app/api/adminShapes.spec.ts to verify the fix."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy prompt</button><span class="copied" role="status"></span></div>
+<details><summary>The test</summary><ul><li>tests/app/api/adminShapes.spec.ts &gt; api/v2 admin shapes that setup, teardown and shared helpers rely on &gt; should create and delete a work shift with their exact shapes</li></ul></details>
+</article>
+<article class="card" id="cause-5">
+<div class="head"><h2>Holiday delete: 1 test fails since build 14</h2><div class="verdict"><span class="tag">Code change</span><span>90% sure</span></div></div>
+<ol class="timeline"><li class="stop passed in-ok out-ok"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51016290040" title="Build 12, passed"><span class="dot"></span><span class="label">Build 12</span></a><span class="sub">passed</span></li><li class="stop other-cause quiet in-ok out-ok"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51017658572" title="Build 13, failed for another reason"><span class="dot"></span><span class="hidden">Build 13, failed for another reason</span></a></li><li class="stop commit in-ok out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/commit/f485afa86f5f389f094a86a1c0ec55182e436e55" title="Commit f485afa8, 22 Dec, 03:14 UTC, one of 32 new commits"><span class="dot"></span><span class="label">Commit f485afa8</span></a><span class="sub">22 Dec, 03:14 UTC</span><span class="sub">one of 32 new commits</span></li><li class="stop failed in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51019378145" title="Build 14, failed"><span class="dot"></span><span class="label">Build 14</span></a><span class="sub">failed</span></li><li class="stop failed quiet in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51020932020" title="Build 15, failed"><span class="dot"></span><span class="hidden">Build 15, failed</span></a></li><li class="stop failed in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51022604313" title="Build 16, failed"><span class="dot"></span><span class="label">Build 16</span></a><span class="sub">failed</span></li></ol>
+<p class="legend">A red ring is a build that failed for another reason.</p>
+<p>Deleting holidays that don&#39;t exist now answers 200 with an empty list, because the check for an empty id list was removed.</p>
+<figure class="quote">
+<figcaption><span><code>src/plugins/orangehrmLeavePlugin/Api/HolidayAPI.php</code>, line 366, removed</span><a href="https://github.com/s-petrov8/orangehrm/commit/f485afa86f5f389f094a86a1c0ec55182e436e55#diff-af6f69ed145f33e68b357704ed8da6720ae6ea07f94a47541976aa8a4f6b2cc9L366">See it in f485afa8</a></figcaption>
+<pre><span>- $this-&gt;throwRecordNotFoundExceptionIfEmptyIds($ids);</span></pre>
+<p>Without it, unknown ids give 200</p>
+</figure>
+<dl class="values">
+<div><dt>The test expected</dt><dd class="expected">404</dd></div>
+<div><dt>It got</dt><dd class="received">200</dd></div>
+</dl>
+
+<div class="actions"><button type="button" data-prompt="Holiday delete: 1 test fails since build 14 in the CI of s-petrov8/orangehrm. Please fix the cause.
+
+Commit f485afa8 broke it: see line 366 of src/plugins/orangehrmLeavePlugin/Api/HolidayAPI.php, which it removed. Deleting holidays that don&#39;t exist now answers 200 with an empty list, because the check for an empty id list was removed.
+
+What to do: In src/plugins/orangehrmLeavePlugin/Api/HolidayAPI.php, in the delete method, throw the record-not-found error again when none of the given ids exist, before deleting. Leave the tests as they are.
+
+Check this against the code before you change anything. Then run e2e/tests/app/api/leaveValidation.spec.ts to verify the fix."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy prompt</button><span class="copied" role="status"></span></div>
+<details><summary>The test</summary><ul><li>tests/app/api/leaveValidation.spec.ts &gt; api/v2/leave validation &gt; should answer 404 for records that do not exist</li></ul></details>
+</article>
+<article class="card" id="cause-6">
+<div class="head"><h2>Leave week dates helper: 2 tests fail since build 15</h2><div class="verdict"><span class="tag">Test script problem</span><span>90% sure</span></div></div>
+<ol class="timeline"><li class="stop passed in-ok out-ok"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51019378145" title="Build 14, passed"><span class="dot"></span><span class="label">Build 14</span></a><span class="sub">passed</span></li><li class="stop commit in-ok out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/commit/8b149586a17a61339efd24986716d58493fce48a" title="Commit 8b149586, 22 Dec, 07:15 UTC, one of 14 new commits"><span class="dot"></span><span class="label">Commit 8b149586</span></a><span class="sub">22 Dec, 07:15 UTC</span><span class="sub">one of 14 new commits</span></li><li class="stop failed in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51020932020" title="Build 15, failed"><span class="dot"></span><span class="label">Build 15</span></a><span class="sub">failed</span></li><li class="stop failed in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51022604313" title="Build 16, failed"><span class="dot"></span><span class="label">Build 16</span></a><span class="sub">failed</span></li></ol>
+
+<p>A test helper now puts &quot;next Monday&quot; six days after Monday, which is a Sunday. Ranges that should reach the next working day stop at the weekend.</p>
+<figure class="quote">
+<figcaption><span><code>e2e/helpers/util/util.ts</code>, line 189</span><a href="https://github.com/s-petrov8/orangehrm/commit/8b149586a17a61339efd24986716d58493fce48a#diff-0cc81ca831b7787973dd1cf08740a452781e1395e25a5494ab666e5779cf8500R189">See it in 8b149586</a></figcaption>
+<pre><span>nextMonday: addDays(monday, DAYS_PER_WEEK - 1),</span></pre>
+<p>Gives Sunday, not the next Monday</p>
+</figure>
+<dl class="values">
+<div><dt>The tests expected</dt><dd class="expected">noOfDays 2</dd></div>
+<div><dt>They got</dt><dd class="received">noOfDays 1</dd></div>
+</dl>
+
+<div class="actions"><button type="button" data-prompt="Leave week dates helper: 2 tests fail since build 15 in the CI of s-petrov8/orangehrm. Please fix the cause.
+
+Commit 8b149586 broke them: see line 189 of e2e/helpers/util/util.ts, which it added. A test helper now puts &quot;next Monday&quot; six days after Monday, which is a Sunday. Ranges that should reach the next working day stop at the weekend.
+
+What to do: In e2e/helpers/util/util.ts, buildLeaveWeek must set nextMonday to Monday plus a full week (DAYS_PER_WEEK days), not one day less. The app is right; change only the helper.
+
+Check this against the code before you change anything. Then run e2e/tests/app/api/leaveBalance.spec.ts to verify the fix."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy prompt</button><span class="copied" role="status"></span></div>
+<details><summary>The 2 tests</summary><ul><li>tests/app/api/leaveBalance.spec.ts &gt; api/v2/leave balance and entitlements &gt; should accept leave using exactly the balance and refuse a further half day</li><li>tests/app/api/leaveBalance.spec.ts &gt; api/v2/leave balance and entitlements &gt; should count only the working days of a range across a weekend</li></ul></details>
+</article>
+<article class="card" id="cause-7">
+<div class="head"><h2>No working days message: 2 tests fail since build 15</h2><div class="verdict"><span class="tag">Code change</span><span>90% sure</span></div></div>
+<ol class="timeline"><li class="stop passed in-ok out-ok"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51019378145" title="Build 14, passed"><span class="dot"></span><span class="label">Build 14</span></a><span class="sub">passed</span></li><li class="stop commit in-ok out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/commit/da0334077afd1f1d6d8c2d6dcbf1ed16ad5061fa" title="Commit da033407, 22 Dec, 06:39 UTC, one of 14 new commits"><span class="dot"></span><span class="label">Commit da033407</span></a><span class="sub">22 Dec, 06:39 UTC</span><span class="sub">one of 14 new commits</span></li><li class="stop failed in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51020932020" title="Build 15, failed"><span class="dot"></span><span class="label">Build 15</span></a><span class="sub">failed</span></li><li class="stop failed in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51022604313" title="Build 16, failed"><span class="dot"></span><span class="label">Build 16</span></a><span class="sub">failed</span></li></ol>
+
+<p>The message for leave with no working days was shortened. The tests still expect the old wording.</p>
+<figure class="quote">
+<figcaption><span><code>src/plugins/orangehrmLeavePlugin/Exception/LeaveAllocationServiceException.php</code>, line 63</span><a href="https://github.com/s-petrov8/orangehrm/commit/da0334077afd1f1d6d8c2d6dcbf1ed16ad5061fa#diff-6170078dcf25079d9cdede161ccac21dae56b853bdf913fcf969fab59708c0bfR63">See it in da033407</a></figcaption>
+<pre><span>return new self(&#39;No Working Days Selected&#39;);</span></pre>
+<p>Drops the &#39;Failed to Submit: &#39; prefix</p>
+</figure>
+<dl class="values">
+<div><dt>The tests expected</dt><dd class="expected">Failed to Submit: No Working Days Selected</dd></div>
+<div><dt>They got</dt><dd class="received">No Working Days Selected</dd></div>
+</dl>
+
+<div class="actions"><button type="button" data-prompt="No working days message: 2 tests fail since build 15 in the CI of s-petrov8/orangehrm. Please fix the cause.
+
+Commit da033407 broke them: see line 63 of src/plugins/orangehrmLeavePlugin/Exception/LeaveAllocationServiceException.php, which it added. The message for leave with no working days was shortened. The tests still expect the old wording.
+
+What to do: If the shorter message is intended, update LeaveRefusals.NO_WORKING_DAYS in the e2e enums to expect &#39;No Working Days Selected&#39;. Otherwise restore the old message in noWorkingDaysSelected in src/plugins/orangehrmLeavePlugin/Exception/LeaveAllocationServiceException.php.
+
+Check this against the code before you change anything. Then run e2e/tests/app/api/leaveWorkingDays.spec.ts to verify the fix."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy prompt</button><span class="copied" role="status"></span></div>
+<details><summary>The 2 tests</summary><ul><li>tests/app/api/leaveWorkingDays.spec.ts &gt; api/v2/leave working days and holidays &gt; should refuse leave falling only on a weekend</li><li>tests/app/api/leaveWorkingDays.spec.ts &gt; api/v2/leave working days and holidays &gt; should refuse leave on a full holiday alone and count it as nothing in a range</li></ul></details>
+</article>
+<article class="card" id="cause-8">
+<div class="head"><h2>Leave comment access: 1 test fails since build 15</h2><div class="verdict"><span class="tag">Code change</span><span>90% sure</span></div></div>
+<ol class="timeline"><li class="stop passed in-ok out-ok"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51019378145" title="Build 14, passed"><span class="dot"></span><span class="label">Build 14</span></a><span class="sub">passed</span></li><li class="stop commit in-ok out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/commit/10c6b94725adf185121850bbd96047fc0d231162" title="Commit 10c6b947, 22 Dec, 04:44 UTC, one of 14 new commits"><span class="dot"></span><span class="label">Commit 10c6b947</span></a><span class="sub">22 Dec, 04:44 UTC</span><span class="sub">one of 14 new commits</span></li><li class="stop failed in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51020932020" title="Build 15, failed"><span class="dot"></span><span class="label">Build 15</span></a><span class="sub">failed</span></li><li class="stop failed in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51022604313" title="Build 16, failed"><span class="dot"></span><span class="label">Build 16</span></a><span class="sub">failed</span></li></ol>
+
+<p>The leave comment API no longer checks that the caller may see the leave request. Anyone can now comment on any request.</p>
+<figure class="quote">
+<figcaption><span><code>src/plugins/orangehrmLeavePlugin/Api/LeaveRequestCommentAPI.php</code>, line 202, removed</span><a href="https://github.com/s-petrov8/orangehrm/commit/10c6b94725adf185121850bbd96047fc0d231162#diff-4f722afbd9959e61ce03fe3b94228b9f06e7cbbcc01a236f3c817128092f9079L202">See it in 10c6b947</a></figcaption>
+<pre><span>- $this-&gt;checkLeaveRequestAccessible($leaveRequest);</span></pre>
+<p>Access check removed</p>
+</figure>
+<dl class="values">
+<div><dt>The test expected</dt><dd class="expected">403</dd></div>
+<div><dt>It got</dt><dd class="received">200</dd></div>
+</dl>
+
+<div class="actions"><button type="button" data-prompt="Leave comment access: 1 test fails since build 15 in the CI of s-petrov8/orangehrm. Please fix the cause.
+
+Commit 10c6b947 broke it: see line 202 of src/plugins/orangehrmLeavePlugin/Api/LeaveRequestCommentAPI.php, which it removed. The leave comment API no longer checks that the caller may see the leave request. Anyone can now comment on any request.
+
+What to do: In src/plugins/orangehrmLeavePlugin/Api/LeaveRequestCommentAPI.php, in the method that creates a comment, call the leave request access check again after the not-found check, so a user without access gets 403. Leave the tests as they are.
+
+Check this against the code before you change anything. Then run e2e/tests/app/api/leaveStatus.spec.ts to verify the fix."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy prompt</button><span class="copied" role="status"></span></div>
+<details><summary>The test</summary><ul><li>tests/app/api/leaveStatus.spec.ts &gt; api/v2/leave status changes and access &gt; should refuse a stranger access to a request, and refuse leave assigned to a non-subordinate</li></ul></details>
+</article>
+<article class="card" id="cause-9">
+<div class="head"><h2>Admin users: 2 tests fail in build 16</h2><div class="verdict"><span class="tag">Infra problem</span><span>85% sure</span></div></div>
+<ol class="timeline"><li class="stop passed in-ok out-ok"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51020932020" title="Build 15, passed"><span class="dot"></span><span class="label">Build 15</span></a><span class="sub">passed</span></li><li class="stop failed in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51022604313" title="Build 16, failed"><span class="dot"></span><span class="label">Build 16</span></a><span class="sub">failed</span></li></ol>
+
+<p>The web server in the app container shut down and restarted while these tests ran. One request was cut off and the next was sent before the server was back.</p>
+
+<dl class="values">
+<div><dt>The tests expected</dt><dd class="expected">HTTP response</dd></div>
+<div><dt>They got</dt><dd class="received">connection reset / socket hang up</dd></div>
+</dl>
+
+
+<details><summary>The 2 tests</summary><ul><li>tests/app/api/adminUsers.spec.ts &gt; api/v2 admin users &gt; should refuse an ESS account every user operation and leave the data unchanged</li><li>tests/app/api/adminUsers.spec.ts &gt; api/v2 admin users &gt; should refuse a disabled account, end its session, and let it back in when re-enabled</li></ul></details>
+</article>
+<article class="card" id="cause-10">
+<div class="head"><h2>Supervisor response schema: 1 test fails since build 16</h2><div class="verdict"><span class="tag">Test script problem</span><span>90% sure</span></div></div>
+<ol class="timeline"><li class="stop passed in-ok out-ok"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51020932020" title="Build 15, passed"><span class="dot"></span><span class="label">Build 15</span></a><span class="sub">passed</span></li><li class="stop commit in-ok out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/commit/923716aa21c15efe73f722d6196503a79d16c79d" title="Commit 923716aa, 22 Dec, 08:57 UTC, one of 3 new commits"><span class="dot"></span><span class="label">Commit 923716aa</span></a><span class="sub">22 Dec, 08:57 UTC</span><span class="sub">one of 3 new commits</span></li><li class="stop failed in-bad out-bad"><a class="name" href="https://github.com/s-petrov8/orangehrm/actions/runs/51022604313" title="Build 16, failed"><span class="dot"></span><span class="label">Build 16</span></a><span class="sub">failed</span></li></ol>
+
+<p>The test&#39;s schema now says a supervisor&#39;s termination id must be a number. A supervisor who still works there has none, so the app sends null.</p>
+<figure class="quote">
+<figcaption><span><code>e2e/fixtures/api/schemas/app/employeeSchema.ts</code>, line 100</span><a href="https://github.com/s-petrov8/orangehrm/commit/923716aa21c15efe73f722d6196503a79d16c79d#diff-46549f8a9527e2f6f39189b1bfc36662eba86a680c917d1702c348c99e2e1181R100">See it in 923716aa</a></figcaption>
+<pre><span>terminationId: z.int(),</span></pre>
+<p>Must allow null for employees still employed</p>
+</figure>
+<dl class="values">
+<div><dt>The test expected</dt><dd class="expected">terminationId: number or null</dd></div>
+<div><dt>It got</dt><dd class="received">terminationId: null rejected</dd></div>
+</dl>
+
+<div class="actions"><button type="button" data-prompt="Supervisor response schema: 1 test fails since build 16 in the CI of s-petrov8/orangehrm. Please fix the cause.
+
+Commit 923716aa broke it: see line 100 of e2e/fixtures/api/schemas/app/employeeSchema.ts, which it added. The test&#39;s schema now says a supervisor&#39;s termination id must be a number. A supervisor who still works there has none, so the app sends null.
+
+What to do: In e2e/fixtures/api/schemas/app/employeeSchema.ts, make terminationId in SupervisorResponseSchema nullable again. The app is right; change only the schema.
+
+Check this against the code before you change anything. Then run e2e/tests/app/api/reportingLine.spec.ts to verify the fix."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy prompt</button><span class="copied" role="status"></span></div>
+<details><summary>The test</summary><ul><li>tests/app/api/reportingLine.spec.ts &gt; api/v2/pim/employees reporting lines &gt; should add a supervisor and answer with the exact shape</li></ul></details>
+</article>
+</main>
+<script>
+for (const button of document.querySelectorAll('button[data-prompt]')) {
+    const status = button.nextElementSibling;
+    let timer;
+    button.addEventListener('click', async () => {
+        const text = button.dataset.prompt;
+        let copied = false;
+        try {
+            await navigator.clipboard.writeText(text);
+            copied = true;
+        } catch {
+            const area = document.createElement('textarea');
+            area.value = text;
+            area.className = 'hidden';
+            document.body.append(area);
+            area.select();
+            copied = document.execCommand('copy');
+            area.remove();
+            button.focus();
+        }
+        status.textContent = copied ? 'Copied' : 'Your browser blocked the copy';
+        clearTimeout(timer);
+        timer = setTimeout(() => (status.textContent = ''), 4000);
+    });
+}
+</script>
+</body>
+</html>

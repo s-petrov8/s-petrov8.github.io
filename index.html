@@ -145,16 +145,24 @@ h2{
 
 /* project cards */
 .cards{display:grid; gap:14px;}
-a.work{
-  display:block; text-decoration:none;
+.work{
+  display:block; position:relative; text-decoration:none;
   border:1px solid var(--line); border-radius:12px; background:var(--panel);
   padding:22px 24px; transition:border-color .22s, transform .22s, background .22s;
 }
-a.work:hover{border-color:var(--accent); background:var(--panel-hi); transform:translateY(-2px);}
+.work:hover{border-color:var(--accent); background:var(--panel-hi); transform:translateY(-2px);}
 .work-top{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
 .work-top .repo{font-family:var(--mono); font-size:14.5px; font-weight:600; color:var(--ink);}
 .work-top .arrow{color:var(--ink-3); font-family:var(--mono); font-size:13px; margin-left:auto;}
-a.work:hover .arrow{color:var(--accent);}
+.work:hover .arrow{color:var(--accent);}
+/* a card with a second link: the repo link covers the card, the report link sits above it */
+.work a.repo{text-decoration:none;}
+.work a.repo::after{content:''; position:absolute; inset:0; border-radius:12px;}
+.report{
+  position:relative; z-index:1; display:inline-block; margin-top:14px;
+  font-family:var(--mono); font-size:12.5px; color:var(--accent); text-decoration:none;
+}
+.report:hover{text-decoration:underline;}
 .work p{color:var(--ink-2); font-size:14.5px; margin-top:10px;}
 .arch{list-style:none; margin-top:12px;}
 .arch li{
@@ -198,9 +206,9 @@ footer .right{margin-left:auto;}
     <div class="sec-head"><h2>Projects</h2><span class="hint">source included</span></div>
     <div class="cards">
 
-      <a class="work" href="https://github.com/s-petrov8/why-is-my-test-red" target="_blank" rel="noopener">
+      <div class="work">
         <div class="work-top">
-          <span class="repo">why-is-my-test-red</span>
+          <a class="repo" href="https://github.com/s-petrov8/why-is-my-test-red" target="_blank" rel="noopener">why-is-my-test-red</a>
           <span class="arrow">github&nbsp;↗</span>
         </div>
         <p>
@@ -213,11 +221,14 @@ footer .right{margin-left:auto;}
           <li>For a code change, the report names the commit and the exact line that broke the tests, on a timeline of the builds.</li>
           <li>It is checked against faults planted in a real app among harmless commits. A script with no AI scores each answer, and the right answers stay hidden from the analyser.</li>
         </ul>
+        <a class="report" href="reports/why-is-my-test-red-build-16.html" target="_blank" rel="noopener">
+          Read a real report: one failed build, 10 causes&nbsp;↗
+        </a>
         <div class="tags">
           <span class="tag">TypeScript</span><span class="tag">Claude Code</span>
           <span class="tag">Playwright</span><span class="tag">GitHub Actions</span>
         </div>
-      </a>
+      </div>
 
       <a class="work" href="https://github.com/s-petrov8/playwright-qa-portfolio" target="_blank" rel="noopener">
         <div class="work-top">
